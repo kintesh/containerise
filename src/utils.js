@@ -1,13 +1,17 @@
 import punycode from 'punycode';
 
-export const PREFIX_REGEX = '@';
-export const PREFIX_GLOB = '!';
+export const PREFIX_REGEX_FLAG = 'r';
+export const PREFIX_GLOB_FLAG = 'g';
+
+export const PREFIX_DOMAIN_ONLY_FLAG = 'd';
 
 export const qs = (selector, node) => (node || document).querySelector(selector);
 export const qsAll = (selector, node) => (node || document).querySelectorAll(selector);
 export const ce = (tagName) => document.createElement(tagName);
 
 export const cleanHostInput = (value = '') => value.trim().toLowerCase();
+
+const HOST_REGEX = new RegExp('^(?:\\{([a-z]*)\\})?(?:<(.*?)>)?(.*)');
 
 const getDomain = (src = '') => src.split('/')[0];
 const getPath = (src = '') => src.replace(/^.+?\//, '');
@@ -70,50 +74,64 @@ export const urlKeyFromUrl = (url) => {
  *  - standard
  *
  * @param url {String}
- * @param matchDomainOnly {Boolean=}
+ * @param currentContainerName {String}
  * @param map
  * @return {*}
  */
-export const matchesSavedMap = (url, matchDomainOnly, currentContainerName, { host }) => {
+export const matchesSavedMap = (url, currentContainerName, { host }) => {
+  const mapHostMatch = host.match(HOST_REGEX);
+  if (mapHostMatch === null) {
+    console.error(`couldn't parse value '${host}'`);
+    return false;
+  }
+  const [, mapFlags, mapContainerNameRe, mapUrlRe] = mapHostMatch;
+
   let toMatch = url;
   let urlO = new window.URL(url);
-  if (matchDomainOnly) {
+  if (mapFlags && mapFlags.includes(PREFIX_DOMAIN_ONLY_FLAG)) {
     toMatch = urlO.host;
     urlO = new window.URL(`${urlO.protocol}//${urlO.host}`);
   }
-  if (currentContainerName !== undefined) {
-    toMatch = `<${currentContainerName}>${toMatch}`;
-  }
 
-  if (host[0] === PREFIX_REGEX) {
-    const regex = host.substr(1);
+  if (mapFlags && mapFlags.includes(PREFIX_REGEX_FLAG)) {
     try {
-      return new RegExp(regex, 'i').test(toMatch);
+      const urlRegex = new RegExp(mapUrlRe, 'i');
+      return (
+        urlRegex.test(toMatch)
+        && (
+          currentContainerName === undefined
+            ? true
+            : (new RegExp(mapContainerNameRe)).test(currentContainerName)
+        )
+      );
     } catch (e) {
-      console.error('couldn\'t test regex', regex, e);
+      console.error('couldn\'t test regex', mapUrlRe, e);
     }
-  } else if (host[0] === PREFIX_GLOB) {
+  } else if (mapFlags && mapFlags.includes(PREFIX_GLOB_FLAG)) {
     // turning glob into regex isn't the worst thing:
     // 1. * becomes .*
     // 2. ? becomes .?
-    return new RegExp(host.substr(1)
+    const urlRegex = new RegExp(mapUrlRe
       .replace(/\*/g, '.*')
-      .replace(/\?/g, '.?'), 'i')
-      .test(toMatch);
+      .replace(/\?/g, '.?'), 'i');
+    return (
+      urlRegex.test(toMatch)
+      && (
+        currentContainerName === undefined
+          ? true
+          : (new RegExp(mapContainerNameRe)).test(currentContainerName)
+      )
+    );
   } else {
     const key = urlKeyFromUrl(urlO);
     const _url = ((key.indexOf('/') === -1) ? key.concat('/') : key).toLowerCase();
-    const mapHost = ((host.indexOf('/') === -1) ? host.concat('/') : host).toLowerCase();
-
-    let mapContainer = undefined;
-    let mapUrl = mapHost;
-    if (currentContainerName !== undefined) {
-      // Extract the container name from the map host
-      [, mapContainer, mapUrl] = mapHost.match(/(?:<([^>]*)>)?(.+)/);
-    }
-
-    return (mapContainer === undefined || mapContainer === currentContainerName) &&
-      domainMatch(_url, mapUrl) && pathMatch(_url, mapUrl);
+    const mapUrl = ((mapUrlRe.indexOf('/') === -1) ? mapUrlRe.concat('/') : mapUrlRe).toLowerCase();
+    return (
+      mapContainerNameRe === undefined
+      || mapContainerNameRe === currentContainerName
+    )
+      && domainMatch(_url, mapUrl)
+      && pathMatch(_url, mapUrl);
   }
 };
 

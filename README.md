@@ -16,24 +16,45 @@ Install the latest release for Firefox from [AMO](https://addons.mozilla.org/en-
 
 # Usage
 
-## Basic mapping
+## Match the whole URL
 
-`amazon.co.uk, Shopping` will open all amazon.co.uk (not subdomains) links in Shopping container.
+1. No 'matching type' flag:
 
-## Glob
-`!*.amazon.co.uk, Shopping`  will be treated as `*.amazon.co.uk` glob pattern. (suitable to subdomains)
+- `amazon.co.uk , Shopping` will open all `amazon.co.uk` (not subdomains) links in Shopping container.
 
-## Regex
+- `amazon.co.uk/iphone26 , Shopping` will open only `amazon.co.uk/iphone26` in Shopping container.
 
-`@.+\.amazon\.co\.uk, Shopping` will be treated as `.+\.amazon\.co\.uk` regex. (suitable to subdomains and complex paths)
+2. 'matching type' flag `g`:
+
+- `{g}*.amazon.co.uk, Shopping` will be treated as `*.amazon.co.uk` glob pattern. (suitable to subdomains)
+
+- `{g}*.amazon.co.uk, Shopping` will also open links like `https://www.whois.com/whois/www.amazon.co.uk` in Shopping container.
+
+3. 'matching type' flag `r`:
+
+- `{r}.+\.amazon\.co\.uk, Shopping` will be treated as `.+\.amazon\.co\.uk` regex. (suitable to subdomains and complex paths)
+
+## Match only the domain
+
+1. No 'matching type' flag:
+
+- `{d}amazon.co.uk , Shopping` will open all `amazon.co.uk` (not subdomains) links in Shopping container.
+
+2. 'matching type' flag `g`:
+
+- `{gd}*.amazon.co.uk, Shopping` will be treated as `*.amazon.co.uk` glob pattern. (suitable to subdomains)
+
+3. 'matching type' flag `r`:
+
+- `{rd}.+\.amazon\.co\.uk, Shopping` will be treated as `.+\.amazon\.co\.uk` regex. (suitable to subdomains)
 
 ## Matching with existing container name (settings option 'Match current container name'):
 
 - `<>amazon.co.uk, Shopping` will open all `amazon.co.uk` (not subdomains) links in the `Shopping` container but only if the current tab is not assigned to any container (`<>` at the begining means `No Container`)
 
-- `@<shopping>(?!.+\.amazon\.co\.uk).*, No Container` will open all links from inside the `Shopping` container that are _not_ `.amazon.co.uk` subdomains in the `No Container`
+- `{r}<shopping>(?!.+\.amazon\.co\.uk).*, No Container` will open all links from inside the `Shopping` container that are _not_ `.amazon.co.uk` subdomains in the `No Container`
 
-- `@<(?!profile \d).*>.+\.facebook.com, Profile 1` will open all links to `facebook.com` in the `Profile 1` container unless the current tab is already assigned to `Profile 1`, `Profile 2`, `Profile 3`, etc.
+- `{r}<(?!profile \d).*>.+\.facebook.com, Profile 1` will open all links to `facebook.com` in the `Profile 1` container unless the current tab is already assigned to `Profile 1`, `Profile 2`, `Profile 3`, etc.
 
 # Development
 

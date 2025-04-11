@@ -1,6 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [3.12.0] -
+### Changed
+- **BREAKING** More readable flags for matching types. For example, to mark a matching pattern in the map as a regular expression, use the flag `r` (`{r}^face[bc]ook.com`). For a glob expression use flag `g` (`{g}*.google.com`).
+- **BREAKING** Option 'Match domain only' is not global anymore. It can be set for any host in the map via the flag `d` (for example, `{gd}*.google.com`).
+
 ## [3.11.0] - 15 Feb 2025
 ### Added
 - Better handling of eTLDs (thank you, [mook](https://github.com/mook)).
